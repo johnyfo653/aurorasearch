@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AuroraSearch AI Portal</title>
+<link rel="icon" href="https://cdn-icons-png.flaticon.com/512/10336/10336175.png">
+<style>
+:root{
+ --glass-light:rgba(255,255,255,0.75);
+ --glass-dark:rgba(0,0,0,0.55);
+ --radius:16px;
+ --shadow:0 4px 20px rgba(0,0,0,0.2);
+}
+body{
+ margin:0;
+ font-family:"SF Pro Display","Segoe UI",sans-serif;
+ display:flex;flex-direction:column;align-items:center;
+ min-height:100vh;
+ background:linear-gradient(135deg,#e4ebf5,#ffffff);
+ color:#111;transition:background .5s,color .5s;
+}
+body.dark{background:linear-gradient(135deg,#0f0f0f,#1a1a1a);color:#eee;}
+h1{
+ font-size:2.3rem;margin-bottom:1rem;
+ background:linear-gradient(90deg,#007aff,#00c6ff);
+ -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.container{
+ width:95%;max-width:900px;
+ backdrop-filter:blur(12px);
+ background:var(--glass-light);
+ padding:2rem 1.5rem;border-radius:var(--radius);
+ box-shadow:var(--shadow);text-align:center;margin-top:3rem;
+}
+body.dark .container{background:var(--glass-dark);}
+.search-bar{
+ display:flex;justify-content:center;align-items:center;
+ background:rgba(255,255,255,0.9);
+ border-radius:40px;padding:.6rem 1rem;
+ box-shadow:inset 0 1px 3px rgba(0,0,0,0.1);
+}
+body.dark .search-bar{background:rgba(0,0,0,0.5);}
+.search-bar input{
+ flex:1;border:none;outline:none;
+ font-size:1.1rem;background:transparent;color:inherit;
+ padding:.5rem 1rem;
+}
+.search-bar button{
+ border:none;background:none;cursor:pointer;
+ font-size:1.3rem;color:#007aff;padding:0 .6rem;
+}
+button.action{
+ background:linear-gradient(90deg,#007aff,#00c6ff);
+ color:#fff;border:none;border-radius:12px;
+ padding:.6rem 1.2rem;margin:.3rem;cursor:pointer;transition:.3s;
+}
+button.action:hover{opacity:.85;}
+#settings,#settings-panel{
+ position:fixed;top:1rem;right:1rem;border-radius:12px;
+ backdrop-filter:blur(10px);padding:.6rem 1rem;
+ background:var(--glass-light);box-shadow:var(--shadow);
+}
+#settings-panel{display:none;top:4rem;width:260px;text-align:left;}
+body.dark #settings,body.dark #settings-panel{background:var(--glass-dark);}
+label,input[type=password],select{
+ width:100%;margin-top:.5rem;margin-bottom:.8rem;
+}
+.gallery{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+ gap:10px;margin-top:1rem;
+}
+.gallery img{width:100%;border-radius:12px;object-fit:cover;}
+#results{margin-top:1.5rem;text-align:left;line-height:1.6;}
+#news-section{
+ margin-top:2rem;text-align:left;
+}
+.news-grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+ gap:16px;
+}
+.news-card{
+ backdrop-filter:blur(10px);
+ background:rgba(255,255,255,0.65);
+ border-radius:var(--radius);
+ padding:1rem;box-shadow:var(--shadow);
+ transition:.3s;
+}
+body.dark .news-card{background:rgba(0,0,0,0.5);}
+.news-card:hover{transform:translateY(-3px);}
+.news-card img{width:100%;border-radius:12px;margin-bottom:.5rem;}
+.news-card h3{margin:.3rem 0;font-size:1.05rem;}
+.news-card p{font-size:.9rem;opacity:.85;}
+.news-card a{color:#007aff;text-decoration:none;font-weight:600;}
+.footer{margin:2rem 0 .5rem;font-size:.85rem;opacity:.7;text-align:center;}
+</style>
+</head>
+<body>
+<div id="settings">⚙️ Nastavení</div>
+<div id="settings-panel">
+ <h3>⚙️ Nastavení</h3>
+ <label>OpenAI API klíč:</label>
+ <input type="password" id="apiKey" placeholder="sk-...">
+ <label>NewsAPI klíč:</label>
+ <input type="password" id="newsKey" placeholder="newsapi.org key">
+ <label>Licenční klíč:</label>
+ <input type="password" id="licenseKey" placeholder="ROMAN2025">
+ <label>Režim zobrazení:</label>
+ <select id="mode">
+   <option value="light">Světlý</option>
+   <option value="dark">Tmavý</option>
+ </select>
+</div>
+
+<div class="container">
+ <h1>AuroraSearch AI</h1>
+ <div class="search-bar">
+   <button onclick="startVoice()">🎤</button>
+   <input type="text" id="query" placeholder="Hledat na webu nebo se zeptat AI…">
+   <button onclick="searchText()">🔍</button>
+ </div>
+
+ <div style="margin-top:.7rem;">
+   <button class="action" id="imgModeBtn" onclick="toggleImageMode()">🖼️ Režim obrázků: Web</button>
+ </div>
+
+ <div id="results"></div>
+ <div class="gallery" id="gallery"></div>
+
+ <!-- AI zprávy -->
+ <section id="news-section">
+   <h2>🗞️ AI Zprávy – Dnes</h2>
+   <div class="news-grid" id="newsGrid">
+     <!-- sem doplní JS – část 2 -->
+   </div>
+ </section>
+
+ <div class="footer">© 2025 Roman F. Apps – AuroraSearch AI Portal</div>
+</div><script>
+/* === AuroraSearch AI – část 2: logika === */
+
+// Přepínače režimu, nastavení
+const settings = document.getElementById("settings");
+const panel = document.getElementById("settings-panel");
+settings.onclick = () => panel.style.display = panel.style.display === "block" ? "none" : "block";
+document.getElementById("mode").onchange = e => {
+  document.body.classList.toggle("dark", e.target.value === "dark");
+};
+
+// --- Globální proměnné
+let imgMode = "web"; // web | ai
+const newsGrid = document.getElementById("newsGrid");
+
+// --- Přepínač obrázkového režimu
+function toggleImageMode() {
+  imgMode = (imgMode === "web") ? "ai" : "web";
+  document.getElementById("imgModeBtn").innerText =
+    `🖼️ Režim obrázků: ${imgMode === "web" ? "Web" : "AI generování"}`;
+}
+
+// --- Vyhledávání textu + AI odpovědi
+async function searchText() {
+  const query = document.getElementById("query").value.trim();
+  const key = document.getElementById("apiKey").value;
+  if (!query) return alert("Zadejte dotaz.");
+
+  document.getElementById("results").innerHTML = "⏳ Vyhledávám…";
+  try {
+    if (!key) {
+      document.getElementById("results").innerHTML =
+        "🔍 <i>Ukázkový výsledek (zadejte OpenAI klíč pro AI odpověď):</i><br>AI portál připraven pro vaše dotazy.";
+      if (imgMode === "web") loadImages(query); else demoAIImage();
+      return;
+    }
+    const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content: `Odpověz stručně na dotaz: ${query}` }]
+      })
+    });
+    const data = await resp.json();
+    const answer = data.choices?.[0]?.message?.content || "Nepodařilo se získat odpověď.";
+    document.getElementById("results").innerHTML = "<b>🧠 AI odpověď:</b><br>" + answer;
+    if (imgMode === "web") loadImages(query); else generateAIImage(query);
+  } catch (err) {
+    document.getElementById("results").innerText = "Chyba při vyhledávání.";
+  }
+}
+
+// --- Načtení obrázků (Unsplash)
+async function loadImages(q) {
+  const g = document.getElementById("gallery");
+  g.innerHTML = "⏳ Načítám obrázky…";
+  try {
+    const r = await fetch(`https://api.unsplash.com/search/photos?query=${encodeURIComponent(q)}&per_page=8&client_id=YOUR_UNSPLASH_ACCESS_KEY`);
+    const j = await r.json();
+    g.innerHTML = j.results?.map(x => `<img src="${x.urls.small}" alt="">`).join("") || "Nenalezeny obrázky.";
+  } catch { g.innerHTML = "Chyba načítání obrázků."; }
+}
+
+// --- AI generování obrázků (DALL·E)
+async function generateAIImage(prompt) {
+  const key = document.getElementById("apiKey").value;
+  const g = document.getElementById("gallery");
+  if (!key) { demoAIImage(); return; }
+  g.innerHTML = "🤖 Generuji AI obrázky…";
+  try {
+    const r = await fetch("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ model: "gpt-image-1", prompt, size: "512x512", n: 4 })
+    });
+    const j = await r.json();
+    g.innerHTML = j.data?.map(d => `<img src="${d.url}" alt="">`).join("") || "AI obrázky nejsou k dispozici.";
+  } catch { g.innerHTML = "Chyba generování AI obrázku."; }
+}
+function demoAIImage() {
+  document.getElementById("gallery").innerHTML =
+    "<p>🖼️ Demo režim – po zadání OpenAI klíče bude AI generovat obrázky.</p>";
+}
+
+// --- Hlasové vyhledávání
+function startVoice() {
+  if (!("webkitSpeechRecognition" in window)) return alert("Hlasové vyhledávání není podporováno.");
+  const rec = new webkitSpeechRecognition();
+  rec.lang = "cs-CZ";
+  rec.onresult = e => { document.getElementById("query").value = e.results[0][0].transcript; searchText(); };
+  rec.start();
+}
+
+// === AI ZPRÁVY ===
+window.addEventListener("load", loadNews);
+
+async function loadNews() {
+  newsGrid.innerHTML = "⏳ Načítám zprávy…";
+  const key = document.getElementById("newsKey").value;
+  let articles = [];
+  try {
+    if (key) {
+      const cz = await fetch(`https://newsapi.org/v2/top-headlines?country=cz&pageSize=5&apiKey=${key}`);
+      const world = await fetch(`https://newsapi.org/v2/top-headlines?language=en&pageSize=5&apiKey=${key}`);
+      const j1 = await cz.json(), j2 = await world.json();
+      articles = [...(j1.articles || []), ...(j2.articles || [])];
+    } else {
+      // Demo články
+      articles = [
+        { title: "Umělá inteligence mění svět technologií", urlToImage: "https://picsum.photos/400/200?1", description: "AI transformuje každodenní život.", url: "#" },
+        { title: "Nová éra elektromobility", urlToImage: "https://picsum.photos/400/200?2", description: "Automobilky přecházejí na čistou energii.", url: "#" },
+        { title: "Česko slaví úspěch ve vědě", urlToImage: "https://picsum.photos/400/200?3", description: "Mladí vědci získali mezinárodní ocenění.", url: "#" },
+        { title: "Sportovní rekord padl v Praze", urlToImage: "https://picsum.photos/400/200?4", description: "Atlet z Česka překonal osobní rekord.", url: "#" },
+        { title: "Umění a design v digitálním věku", urlToImage: "https://picsum.photos/400/200?5", description: "Nové techniky AI v tvorbě obrazů.", url: "#" }
+      ];
+    }
+    displayNews(articles.slice(0, 10));
+  } catch {
+    newsGrid.innerHTML = "Nepodařilo se načíst zprávy.";
+  }
+}
+
+// Zobrazení zpráv + AI shrnutí
+async function displayNews(articles) {
+  const key = document.getElementById("apiKey").value;
+  newsGrid.innerHTML = "";
+  for (const art of articles) {
+    const div = document.createElement("div");
+    div.className = "news-card";
+    const img = art.urlToImage ? `<img src="${art.urlToImage}" alt="">` : "";
+    let summary = art.description || "";
+    if (key && art.description) {
+      try {
+        const r = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [{ role: "user", content: `Shrň krátce tuto zprávu: ${art.description}` }]
+          })
+        });
+        const j = await r.json();
+        summary = j.choices?.[0]?.message?.content || summary;
+      } catch {}
+    }
+    div.innerHTML = `${img}<h3>${art.title}</h3><p>${summary}</p><a href="${art.url}" target="_blank">Číst více ›</a>`;
+    newsGrid.appendChild(div);
+  }
+}
+</script>
+</body>
+</html>
